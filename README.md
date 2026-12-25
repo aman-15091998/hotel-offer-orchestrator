@@ -49,6 +49,25 @@ The API, Worker, Redis and Temporal development server run as separate Docker Co
 - Docker Engine and Docker Compose plugin
 - No local Node.js, Redis or Temporal installation is required when using Docker Compose
 
+## Live deployment
+
+A deployed instance is available at:
+
+```text
+http://100.48.207.214:3000
+```
+
+Quick checks:
+
+```bash
+curl http://100.48.207.214:3000/health
+curl "http://100.48.207.214:3000/api/hotels?city=delhi"
+curl "http://100.48.207.214:3000/api/hotels?city=delhi&minPrice=5000&maxPrice=6000"
+curl "http://100.48.207.214:3000/api/hotels?city=pune"
+```
+
+The endpoint examples below use `http://localhost:3000` for local runs; replace the host with `http://100.48.207.214:3000` to test the deployed instance.
+
 ## Run with Docker Compose
 
 ```bash
@@ -197,7 +216,7 @@ Import `postman/Hotel-Offer-Orchestrator.postman_collection.json` into Postman. 
 5. Direct Supplier A and Supplier B mock endpoint checks.
 6. Health check.
 
-The collection uses a `baseUrl` variable set to `localhost:3000` (the requests prepend `http://`).
+The collection uses a `baseUrl` variable set to `localhost:3000` (the requests prepend `http://`). To test the deployed instance, change `baseUrl` to `100.48.207.214:3000`.
 
 To inspect the persisted data directly:
 
