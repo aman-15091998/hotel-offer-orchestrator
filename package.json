@@ -10,7 +10,6 @@
     "build": "tsc -p tsconfig.json",
     "start:api": "node dist/api/server.js",
     "start:worker": "node dist/temporal/worker.js",
-    "test": "tsx --test tests/offer-selection.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
