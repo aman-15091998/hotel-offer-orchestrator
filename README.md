@@ -104,6 +104,12 @@ Example response:
     "commissionPct": 13
   },
   {
+    "name": "ITC Maurya",
+    "price": 9000,
+    "supplier": "Supplier B",
+    "commissionPct": 17
+  },
+  {
     "name": "Taj Palace",
     "price": 11800,
     "supplier": "Supplier B",
@@ -120,17 +126,11 @@ Example response:
     "price": 19500,
     "supplier": "Supplier B",
     "commissionPct": 19
-  },
-  {
-    "name": "ITC Maurya",
-    "price": 9000,
-    "supplier": "Supplier B",
-    "commissionPct": 17
   }
 ]
 ```
 
-The response is an array, as specified in the assignment. Hotel order is first-seen order (Supplier A results first, followed by hotels exclusive to Supplier B).
+The response is an array, as specified in the assignment. Hotels are ordered by ascending selected price because the API reads them from the Redis Sorted Set (`ZRANGE ... BYSCORE`).
 
 ### Filter by price range
 
