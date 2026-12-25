@@ -112,6 +112,37 @@ export function createControllers({ temporalClient, redis }: ControllerDependenc
     response.json(getMockSupplierHotels('B', city));
   };
 
+  const getHotels: RequestHandler = async (request, response) => {
+    const city = normalizeCity(request.query.city);
+    const minPrice = parsePrice(request.query.minPrice, 'minPrice');
+    const maxPrice = parsePrice(request.query.maxPrice, 'maxPrice');
+
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+      throw new HttpError(400, 'minPrice must be less than or equal to maxPrice');
+    }
+
+    const workflow = await temporalClient.workflow.start('aggregateHotelOffers', {
+      taskQueue: env.temporalTaskQueue,
+      workflowId: `hotel-offers-${city}-${randomUUID()}`,
+      workflowExecutionTimeout: '2 minutes',
+      args: [city],
+    });
+
+    try {
+      const result = (await workflow.result()) as HotelWorkflowResult;
+      if (result.warnings?.length) {
+        console.warn(`[api] partial supplier results for city=${city}`, result.warnings);
+      }
+    } catch (error) {
+      console.error(`[api] hotel aggregation workflow failed for city=${city}`, error);
+      throw new HttpError(502, 'Unable to retrieve hotel offers from the suppliers');
+    }
+
+    // Redis performs the price filtering using its Sorted Set.
+    const hotels = await getHotelsByPrice(redis, city, minPrice, maxPrice);
+    response.status(200).json(hotels);
+  };
+
   return {
     health,
     healthLive,
@@ -119,6 +150,7 @@ export function createControllers({ temporalClient, redis }: ControllerDependenc
     supplierBHealth,
     supplierAHotels,
     supplierBHotels,
+    getHotels,
   };
 }
 
