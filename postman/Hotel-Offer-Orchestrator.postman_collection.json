@@ -1,0 +1,211 @@
+{
+  "info": {
+    "_postman_id": "4e1718aa-88a5-45dc-a8d5-a9c57c1d9a21",
+    "name": "Hotel Offer Orchestrator",
+    "description": "API and mock supplier tests for the Hotel Offer Orchestrator assignment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Hotels - Delhi best offers and deduplication",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://{{baseUrl}}/api/hotels?city=delhi",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "hotels"],
+          "query": [{ "key": "city", "value": "delhi" }]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const hotels = pm.response.json();",
+              "pm.test('Response is an array', () => pm.expect(hotels).to.be.an('array'));",
+              "const normalizedNames = hotels.map(h => h.name.trim().toLowerCase());",
+              "pm.test('Hotel names are unique', () => pm.expect(new Set(normalizedNames).size).to.eql(normalizedNames.length));",
+              "const holtin = hotels.find(h => h.name.toLowerCase() === 'holtin');",
+              "pm.test('Holtin is selected from Supplier B at 5340', () => { pm.expect(holtin).to.include({ price: 5340, supplier: 'Supplier B', commissionPct: 20 }); });",
+              "const radison = hotels.find(h => h.name.toLowerCase() === 'radison');",
+              "pm.test('Radison is selected from Supplier A at 5900', () => { pm.expect(radison).to.include({ price: 5900, supplier: 'Supplier A', commissionPct: 13 }); });",
+              "pm.test('A Supplier B-only hotel is present', () => pm.expect(hotels.some(h => h.name === 'ITC Maurya')).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotels - Delhi price filter (5000 to 6000 inclusive)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://{{baseUrl}}/api/hotels?city=delhi&minPrice=5000&maxPrice=6000",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "hotels"],
+          "query": [
+            { "key": "city", "value": "delhi" },
+            { "key": "minPrice", "value": "5000" },
+            { "key": "maxPrice", "value": "6000" }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const hotels = pm.response.json();",
+              "pm.test('Every returned price is within the requested range', () => hotels.forEach(h => pm.expect(h.price).to.be.within(5000, 6000)));",
+              "pm.test('Holtin and Radison are returned', () => pm.expect(hotels.map(h => h.name)).to.include.members(['Holtin', 'Radison']));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotels - unknown city returns empty array",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://{{baseUrl}}/api/hotels?city=pune",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "hotels"],
+          "query": [{ "key": "city", "value": "pune" }]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Body is an empty array', () => pm.expect(pm.response.json()).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotels - invalid price range returns 400",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://{{baseUrl}}/api/hotels?city=delhi&minPrice=9000&maxPrice=5000",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "hotels"],
+          "query": [
+            { "key": "city", "value": "delhi" },
+            { "key": "minPrice", "value": "9000" },
+            { "key": "maxPrice", "value": "5000" }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Validation message is present', () => pm.expect(pm.response.json().error).to.include('minPrice'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mock Supplier A - Delhi hotels",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://{{baseUrl}}/supplierA/hotels?city=delhi",
+          "host": ["{{baseUrl}}"],
+          "path": ["supplierA", "hotels"],
+          "query": [{ "key": "city", "value": "delhi" }]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Supplier A has Delhi records', () => pm.expect(pm.response.json().length).to.be.greaterThan(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mock Supplier B - Delhi hotels",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://{{baseUrl}}/supplierB/hotels?city=delhi",
+          "host": ["{{baseUrl}}"],
+          "path": ["supplierB", "hotels"],
+          "query": [{ "key": "city", "value": "delhi" }]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Supplier B has Delhi records', () => pm.expect(pm.response.json().length).to.be.greaterThan(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health - suppliers and Redis",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('All dependencies are healthy', () => pm.response.to.have.status(200));",
+              "const health = pm.response.json();",
+              "pm.test('Both supplier statuses are present', () => { pm.expect(health.suppliers.supplierA.status).to.eql('up'); pm.expect(health.suppliers.supplierB.status).to.eql('up'); });",
+              "pm.test('Redis status is present', () => pm.expect(health.redis.status).to.eql('up'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
