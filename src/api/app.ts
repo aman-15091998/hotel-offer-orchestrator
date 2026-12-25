@@ -1,9 +1,15 @@
 import express from 'express';
 import type { Client } from '@temporalio/client';
 import type { RedisClientType } from 'redis';
+import { createRoutes } from './routes';
+import { errorHandler, notFoundHandler } from './controllers';
 
+interface AppDependencies {
+  temporalClient: Client;
+  redis: RedisClientType;
+}
 
-export function createApp() {
+export function createApp(dependencies: AppDependencies) {
   const app = express();
 
   app.use(express.json());
@@ -21,6 +27,9 @@ export function createApp() {
     next();
   });
 
+  app.use(createRoutes(dependencies));
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }
